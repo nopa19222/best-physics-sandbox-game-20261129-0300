@@ -1,49 +1,41 @@
-// audio.js — synthesized sound effects with WebAudio. No audio files,
-// everything is generated: thuds, pops, booms and chimes.
-
-let ac = null;
-let master = null;
+// Tumbleworks audio: every sound is synthesized with WebAudio oscillators
+// and filtered noise. No audio files, no network.
+let ctx = null;
 let muted = false;
 
 export function ensureAudio() {
-  if (!ac) {
-    const Ctor = window.AudioContext || window.webkitAudioContext;
-    if (!Ctor) return;
-    ac = new Ctor();
-    master = ac.createGain();
-    master.gain.value = muted ? 0 : 0.5;
-    master.connect(ac.destination);
+  if (!ctx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    ctx = new AC();
   }
-  if (ac.state === 'suspended') ac.resume();
+  if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+  return ctx;
 }
 
-export function setMuted(m) {
-  muted = m;
-  if (master) master.gain.value = m ? 0 : 0.5;
-}
-
-export function isMuted() {
-  return muted;
-}
+export function setMuted(m) { muted = !!m; }
+export function isMuted() { return muted; }
 
 function tone(freq, dur, type, vol, slideTo) {
-  if (!ac || !master) return;
+  const ac = ensureAudio();
+  if (!ac || muted) return;
   const t0 = ac.currentTime;
   const osc = ac.createOscillator();
-  const g = ac.createGain();
-  osc.type = type;
+  const gain = ac.createGain();
+  osc.type = type || 'sine';
   osc.frequency.setValueAtTime(freq, t0);
   if (slideTo) osc.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), t0 + dur);
-  g.gain.setValueAtTime(vol, t0);
-  g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
-  osc.connect(g);
-  g.connect(master);
+  gain.gain.setValueAtTime(vol, t0);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  osc.connect(gain);
+  gain.connect(ac.destination);
   osc.start(t0);
   osc.stop(t0 + dur + 0.02);
 }
 
-function noiseBurst(dur, vol, filterFreq) {
-  if (!ac || !master) return;
+function noiseBurst(dur, vol, filterFreq, type) {
+  const ac = ensureAudio();
+  if (!ac || muted) return;
   const t0 = ac.currentTime;
   const len = Math.max(1, Math.floor(ac.sampleRate * dur));
   const buf = ac.createBuffer(1, len, ac.sampleRate);
@@ -52,38 +44,46 @@ function noiseBurst(dur, vol, filterFreq) {
   const src = ac.createBufferSource();
   src.buffer = buf;
   const filter = ac.createBiquadFilter();
-  filter.type = 'lowpass';
+  filter.type = type || 'lowpass';
   filter.frequency.value = filterFreq;
-  const g = ac.createGain();
-  g.gain.setValueAtTime(vol, t0);
-  g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+  const gain = ac.createGain();
+  gain.gain.setValueAtTime(vol, t0);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
   src.connect(filter);
-  filter.connect(g);
-  g.connect(master);
+  filter.connect(gain);
+  gain.connect(ac.destination);
   src.start(t0);
 }
 
+// A wooden thud scaled by impact speed (0..1).
 export function playThud(strength) {
   const s = Math.max(0.05, Math.min(1, strength));
-  tone(70 + s * 60, 0.12, 'sine', 0.15 + s * 0.35, 45);
-  noiseBurst(0.06, 0.1 + s * 0.2, 500);
+  tone(90 + 60 * (1 - s), 0.12, 'sine', 0.25 + 0.45 * s, 45);
+  noiseBurst(0.07, 0.12 * s, 500, 'lowpass');
 }
 
 export function playPop() {
-  tone(520, 0.09, 'triangle', 0.22, 920);
+  tone(520, 0.09, 'sine', 0.22, 880);
+  noiseBurst(0.04, 0.08, 2400, 'bandpass');
 }
 
 export function playBoom() {
-  noiseBurst(0.5, 0.6, 320);
-  tone(65, 0.45, 'sine', 0.5, 28);
+  tone(70, 0.55, 'sine', 0.7, 28);
+  tone(48, 0.4, 'triangle', 0.4, 24);
+  noiseBurst(0.5, 0.55, 900, 'lowpass');
 }
 
 export function playChime() {
-  tone(880, 0.18, 'sine', 0.25);
-  setTimeout(() => tone(1318, 0.25, 'sine', 0.22), 90);
-  setTimeout(() => tone(1760, 0.3, 'sine', 0.15), 180);
+  const notes = [523.25, 659.25, 783.99, 1046.5];
+  notes.forEach((f, i) => {
+    setTimeout(() => tone(f, 0.5, 'sine', 0.2, null), i * 90);
+  });
 }
 
 export function playClick() {
-  tone(700, 0.05, 'square', 0.1);
+  tone(660, 0.05, 'square', 0.08, 520);
+}
+
+export function playErase() {
+  noiseBurst(0.12, 0.15, 1800, 'bandpass');
 }
