@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tumbleworks — Physics Sandbox</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <header id="toolbar">
+    <div class="brand">TUMBLEWORKS</div>
+    <div class="tools" role="toolbar" aria-label="Tools">
+      <button data-tool="grab" class="active" title="Drag and fling objects (G)">Grab</button>
+      <button data-tool="ball" title="Spawn a ball (B)">Ball</button>
+      <button data-tool="box" title="Spawn a box (X)">Box</button>
+      <button data-tool="plank" title="Spawn a plank (K)">Plank</button>
+      <button data-tool="rope" title="Drag to lay a rope (R)">Rope</button>
+      <button data-tool="bomb" title="Explode here (E)">Bomb</button>
+      <button data-tool="star" title="Spawn the gold star (S)">Star</button>
+      <button data-tool="eraser" title="Remove an object (D)">Eraser</button>
+    </div>
+    <div class="sliders">
+      <label>Gravity <input id="gravity" type="range" min="0" max="200" value="100"> <span id="gravityVal">100%</span></label>
+      <label>Wind <input id="wind" type="range" min="-100" max="100" value="0"> <span id="windVal">0</span></label>
+    </div>
+    <div class="actions">
+      <button id="flipBtn" title="Flip gravity upside down (F)">Flip gravity</button>
+      <button id="freezeBtn" title="Freeze / unfreeze the simulation (Space)">Freeze</button>
+      <button id="resetBtn" title="Clear everything and start over (C)">Reset</button>
+      <button id="soundBtn" title="Mute / unmute sound (M)">Sound: on</button>
+    </div>
+  </header>
+  <div id="stage">
+    <canvas id="game" width="1280" height="720"></canvas>
+    <div id="title" class="overlay">
+      <h1>TUMBLEWORKS</h1>
+      <p class="tag">A physics sandbox. Build it. Break it. Build it better.</p>
+      <ul>
+        <li><b>Grab</b> — drag anything, fling it across the room.</li>
+        <li><b>Ball / Box / Plank</b> — click to spawn parts, stack a tower.</li>
+        <li><b>Rope</b> — drag to string a rope, bridge the gap.</li>
+        <li><b>Bomb</b> — click to blow a hole in your own tower.</li>
+        <li><b>Goal</b> — drop the gold star into the glowing ring to score.</li>
+      </ul>
+      <p class="hint">Freeze the world (Space) to place parts precisely, then unfreeze and watch it tumble.</p>
+      <button id="playBtn">Click to play</button>
+    </div>
+    <div id="paused" class="overlay hidden">
+      <h2>Paused</h2>
+      <p>Press P or Space to resume.</p>
+    </div>
+  </div>
+  <footer id="statusbar">
+    <span>Score <b id="score">0</b></span>
+    <span>Objects <b id="objects">0</b></span>
+    <span>Tallest stack <b id="height">0 m</b></span>
+    <span id="toolName">Tool: Grab</span>
+    <span class="spacer"></span>
+    <span id="tip">Tip: drag the star into the ring.</span>
+  </footer>
+</div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
